@@ -505,7 +505,7 @@
                         <div id="form-message-success" class="alert alert-success d-none">
                             Tu mensaje fue enviado con éxito. ¡Gracias!
                         </div>
-                        <form id="contactForm">
+                        <form id="contactForm" action="api/contact.php" method="post">
                             <input type="hidden" name="_subject" value="Nuevo mensaje desde tu portafolio">
                             <div class="row g-3">
                                 <div class="col-md-6">
@@ -584,38 +584,6 @@
     <a href="#page-top" class="back-to-top">
         <i class="fas fa-arrow-up"></i>
     </a>
-    <script>
-	    document.getElementById('contactForm').addEventListener('submit', async function(event) {
-		    event.preventDefault();
-		    const form = this;
-                    const formData = new FormData(form);
-		    const data = {
-			    nombre: formData.get('nombre'),
-		            email: formData.get('email'),
-                            asunto: formData.get('asunto'),
-                            mensaje: formData.get('mensaje'),
-                            website: formData.get('website') || ''
-	            };
-                    try {
-			 const response = await fetch('/api/contact.php', {
-				 method: 'POST',
-		                 headers:{
-					'Content-Type': 'application/json'
-					 {,
-                                body: JSON.stringify(data)
-                         });
-		        const result = await response.json();
-	                if (!response.ok || !result.success) {
-                        throw new Error(result.message || 'No se pudo enviar el mensaje.');
-                    }     
-	           alert(result.message);
-		   form.reset();
-			catch (error) {
-				alert(error.message || 'Error de conexión. Inténtalo más tarde.');
-			}
-	      });
-    </script>
-
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     

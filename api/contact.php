@@ -1,6 +1,3 @@
-require_once '/etc/campossoft/database.php';
-
-
 <?php
 
 declare(strict_types=1);
@@ -172,6 +169,8 @@ if (
 try {
 
     require_once '/etc/campossoft/database.php';
+
+    /** @var PDO $pdo Defined by database.php. */
 
     /*
     |--------------------------------------------------------------------------
