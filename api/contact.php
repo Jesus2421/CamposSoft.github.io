@@ -48,10 +48,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     respond(405, 'Método no permitido.');
 }
 
-// Accept JSON only.
+// Accept JSON and standard HTML form submissions.
 $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+$mediaType = strtolower(trim(explode(';', $contentType, 2)[0]));
 
-if (stripos($contentType, 'application/json') !== 0) {
+if (
+    $mediaType !== 'application/json' &&
+    $mediaType !== 'application/x-www-form-urlencoded'
+) {
     respond(415, 'Formato de solicitud no válido.');
 }
 
@@ -68,16 +72,20 @@ if ($contentLength > 16384) {
 |--------------------------------------------------------------------------
 */
 
-$rawInput = file_get_contents('php://input');
+if ($mediaType === 'application/json') {
+    $rawInput = file_get_contents('php://input');
 
-if ($rawInput === false || $rawInput === '') {
-    respond(400, 'No se han recibido datos.');
-}
+    if ($rawInput === false || $rawInput === '') {
+        respond(400, 'No se han recibido datos.');
+    }
 
-$data = json_decode($rawInput, true);
+    $data = json_decode($rawInput, true);
 
-if (!is_array($data) || json_last_error() !== JSON_ERROR_NONE) {
-    respond(400, 'Los datos enviados no son válidos.');
+    if (!is_array($data) || json_last_error() !== JSON_ERROR_NONE) {
+        respond(400, 'Los datos enviados no son válidos.');
+    }
+} else {
+    $data = $_POST;
 }
 
 /*
