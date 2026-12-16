@@ -207,13 +207,82 @@ try {
         ':mensaje' => $mensaje
     ]);
 
-    respond(201, 'Tu mensaje ha sido enviado correctamente.');
-
 } catch (Throwable $e) {
 
     // Internal details stay in the server logs.
     error_log('CamposSoft Contact API: ' . $e->getMessage());
 
     respond(500, 'No ha sido posible procesar tu mensaje. Inténtalo más tarde.');
+}
+
+/*
+|--------------------------------------------------------------------------
+| Send email notification
+|--------------------------------------------------------------------------
+*/
+
+try {
+    require_once '/var/www/CamposSoft/vendor/autoload.php';
+
+    $mailConfig = require '/etc/campossoft/mail.php';
+
+    if (!is_array($mailConfig)) {
+        throw new RuntimeException('SMTP configuration must return an array.');
+    }
+
+    $smtpUsername = $mailConfig['username'] ?? null;
+    $smtpPassword = $mailConfig['password'] ?? null;
+    $recipient = $mailConfig['to_address'] ?? null;
+
+    if (
+        !is_string($smtpUsername) ||
+        !filter_var($smtpUsername, FILTER_VALIDATE_EMAIL) ||
+        !is_string($smtpPassword) ||
+        trim($smtpPassword) === '' ||
+        !is_string($recipient) ||
+        !filter_var($recipient, FILTER_VALIDATE_EMAIL)
+    ) {
+        throw new RuntimeException('SMTP configuration is incomplete or invalid.');
+    }
+
+    $mailerClass = '\\PHPMailer\\PHPMailer\\PHPMailer';
+    $mail = new $mailerClass(true);
+    $mail->isSMTP();
+    $mail->Host = 'smtp.gmail.com';
+    $mail->SMTPAuth = true;
+    $mail->Username = $smtpUsername;
+    $mail->Password = $smtpPassword;
+    $mail->SMTPSecure = 'tls';
+    $mail->Port = 587;
+    $mail->Timeout = 10;
+    $mail->CharSet = 'UTF-8';
+
+    $mail->setFrom($smtpUsername, 'CamposSoft - Contacto');
+    $mail->addAddress($recipient);
+    $mail->addReplyTo($email, $nombre);
+    $mail->isHTML(false);
+    $mail->Subject = 'Nuevo mensaje desde el portafolio: ' .
+        preg_replace('/[\r\n]+/', ' ', $asunto);
+    $mail->Body = implode("\n", [
+        'Nombre: ' . $nombre,
+        'Email: ' . $email,
+        'Asunto: ' . $asunto,
+        '',
+        $mensaje
+    ]);
+
+    $mail->send();
+
+    respond(201, 'Tu mensaje ha sido enviado correctamente.');
+} catch (Throwable $e) {
+    error_log(
+        'CamposSoft Contact API email notification failed after message was saved: ' .
+        $e->getMessage()
+    );
+
+    respond(
+        201,
+        'Tu mensaje se guardó correctamente, pero no se pudo enviar la notificación por correo.'
+    );
 }
 
