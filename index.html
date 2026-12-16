@@ -505,13 +505,13 @@
                         <div id="form-message-success" class="alert alert-success d-none">
                             Tu mensaje fue enviado con éxito. ¡Gracias!
                         </div>
-                        <form id="contactForm" action="https://formspree.io/f/xyknejwv" method="POST">
+                        <form id="contactForm">
                             <input type="hidden" name="_subject" value="Nuevo mensaje desde tu portafolio">
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <div class="form-group">
                                         <label for="name">Nombre</label>
-                                        <input type="text" class="form-control" id="name" name="name" placeholder="Tu nombre" required>
+                                        <input type="text" class="form-control" id="name" name="nombre" placeholder="Tu nombre" required>
                                         <div class="invalid-feedback"></div>
                                     </div>
                                 </div>
@@ -525,16 +525,17 @@
                                 <div class="col-12">
                                     <div class="form-group">
                                         <label for="subject">Asunto</label>
-                                        <input type="text" class="form-control" id="subject" name="subject" placeholder="Asunto del mensaje" required>
+                                        <input type="text" class="form-control" id="subject" name="asunto" placeholder="Asunto del mensaje" required>
                                         <div class="invalid-feedback"></div>
                                     </div>
                                 </div>
                                 <div class="col-12">
                                     <div class="form-group">
                                         <label for="message">Mensaje</label>
-                                        <textarea class="form-control" id="message" name="message" rows="5" placeholder="Escribe tu mensaje aquí..." required></textarea>
+                                        <textarea class="form-control" id="message" name="mensaje" rows="5" placeholder="Escribe tu mensaje aquí..." required></textarea>
                                         <div class="invalid-feedback"></div>
                                     </div>
+				    <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px">
                                 </div>
                                 <div class="col-12">
                                     <button type="submit" class="btn btn-primary w-100" id="submitButton">
@@ -583,6 +584,37 @@
     <a href="#page-top" class="back-to-top">
         <i class="fas fa-arrow-up"></i>
     </a>
+    <script>
+	    document.getElementById('contactForm').addEventListener('submit', async function(event) {
+		    event.preventDefault();
+		    const form = this;
+                    const formData = new FormData(form);
+		    const data = {
+			    nombre: formData.get('nombre'),
+		            email: formData.get('email'),
+                            asunto: formData.get('asunto'),
+                            mensaje: formData.get('mensaje'),
+                            website: formData.get('website') || ''
+	            };
+                    try {
+			 const response = await fetch('/api/contact.php', {
+				 method: 'POST',
+		                 headers:{
+					'Content-Type': 'application/json'
+					 {,
+                                body: JSON.stringify(data)
+                         });
+		        const result = await response.json();
+	                if (!response.ok || !result.success) {
+                        throw new Error(result.message || 'No se pudo enviar el mensaje.');
+                    }     
+	           alert(result.message);
+		   form.reset();
+			catch (error) {
+				alert(error.message || 'Error de conexión. Inténtalo más tarde.');
+			}
+	      });
+    </script>
 
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
