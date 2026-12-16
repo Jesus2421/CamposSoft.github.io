@@ -102,20 +102,14 @@ if (trim($website) !== '') {
 
 /*
 |--------------------------------------------------------------------------
-| Extract and sanitize fields
+| Extract and validate field types
 |--------------------------------------------------------------------------
 */
 
-$nombre  = trim($data['nombre'] ?? '');
-$email   = trim($data['email'] ?? '');
-$asunto  = trim($data['asunto'] ?? '');
-$mensaje = trim($data['mensaje'] ?? '');
-
-/*
-|--------------------------------------------------------------------------
-| Validate field types
-|--------------------------------------------------------------------------
-*/
+$nombre  = $data['nombre'] ?? '';
+$email   = $data['email'] ?? '';
+$asunto  = $data['asunto'] ?? '';
+$mensaje = $data['mensaje'] ?? '';
 
 if (
     !is_string($nombre) ||
@@ -125,6 +119,17 @@ if (
 ) {
     respond(400, 'Los campos enviados no son válidos.');
 }
+
+/*
+|--------------------------------------------------------------------------
+| Sanitize fields
+|--------------------------------------------------------------------------
+*/
+
+$nombre  = trim($nombre);
+$email   = trim($email);
+$asunto  = trim($asunto);
+$mensaje = trim($mensaje);
 
 /*
 |--------------------------------------------------------------------------
