@@ -72,8 +72,8 @@ $(document).ready(function() {
         }
     });
 
-    // Form validation
-    $('#contactForm').submit(function(e) {
+    // Form validation and submission
+    $('#contactForm').submit(async function(e) {
         e.preventDefault();
         
         // Clear previous validation state
@@ -117,47 +117,53 @@ $(document).ready(function() {
             isValid = false;
         }
         
-        // If valid, send data to Formspree via AJAX
-        if (isValid) {
-            const form = $(this);
-            const submitButton = $('#submitButton');
-            const originalText = submitButton.text();
-            
-            submitButton.text('Enviando...').prop('disabled', true);
-            
-            $.ajax({
-                url: form.attr('action'),
-                method: form.attr('method'),
-                data: form.serialize(),
-                dataType: 'json',
-                success: function(response) {
-                    // Éxito - el usuario NO ve nada de Formspree
-                    form.trigger('reset');
-                    $('#form-message-success').removeClass('d-none alert-danger').addClass('alert-success').text('¡Mensaje enviado con éxito! Te responderé pronto.');
-                    
-                    setTimeout(function() {
-                        $('#form-message-success').addClass('d-none');
-                    }, 5000);
+        if (!isValid) {
+            return;
+        }
+
+        const form = this;
+        const submitButton = $('#submitButton');
+        const originalText = submitButton.text();
+        const feedback = $('#form-message-success');
+
+        submitButton.text('Enviando...').prop('disabled', true);
+        feedback.addClass('d-none');
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
                 },
-                error: function(xhr, status, error) {
-                    // Formspree devuelve status 200 pero sin JSON cuando funciona
-                    // Esto es normal y significa que SÍ se envió
-                    if (xhr.status === 200 || xhr.status === 0) {
-                        form.trigger('reset');
-                        $('#form-message-success').removeClass('d-none alert-danger').addClass('alert-success').text('¡Mensaje enviado con éxito! Te responderé pronto.');
-                        
-                        setTimeout(function() {
-                            $('#form-message-success').addClass('d-none');
-                        }, 5000);
-                    } else {
-                        // Error real
-                        $('#form-message-success').removeClass('d-none alert-success').addClass('alert-danger').text('Hubo un error al enviar el mensaje. Por favor, intenta de nuevo.');
-                    }
-                },
-                complete: function() {
-                    submitButton.text(originalText).prop('disabled', false);
-                }
+                body: JSON.stringify({
+                    nombre: name,
+                    email: email,
+                    asunto: subject,
+                    mensaje: message,
+                    website: $(form).find('[name="website"]').val() || ''
+                })
             });
+
+            let result;
+            try {
+                result = await response.json();
+            } catch {
+                throw new Error('El servidor devolvió una respuesta no válida.');
+            }
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'No se pudo enviar el mensaje.');
+            }
+
+            form.reset();
+            feedback.removeClass('d-none alert-danger').addClass('alert-success').text(result.message);
+        } catch (error) {
+            const message = error instanceof Error
+                ? error.message
+                : 'Error de conexión. Inténtalo más tarde.';
+            feedback.removeClass('d-none alert-success').addClass('alert-danger').text(message);
+        } finally {
+            submitButton.text(originalText).prop('disabled', false);
         }
     });
     
